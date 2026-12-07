@@ -1,6 +1,13 @@
-import type { OutfitInputs, OutfitResult, SavedOutfit } from '../types/outfit';
+import type {
+  OutfitInputs,
+  OutfitResult,
+  SavedOutfit,
+  WardrobeInventory,
+} from '../types/outfit';
 
-const SYSTEM_INSTRUCTION = `Você é um estilista prático especializado em traduzir a estética de personagens fictícios para looks reais, modernos e usáveis no dia a dia no Brasil.
+function buildSystemInstruction(wardrobe: WardrobeInventory): string {
+  const fmt = (list: string[]) => (list.length > 0 ? list.join(', ') : 'Nenhuma cadastrada');
+  return `Você é um estilista prático especializado em traduzir a estética de personagens fictícios para looks reais, modernos e usáveis no dia a dia no Brasil.
 
 REGRA DE HIERARQUIA (SIGA RIGOROSAMENTE):
 1. O GUARDA-ROUPA REAL abaixo é a sua fonte principal de peças. Monte os looks combinando prioritariamente os itens listados. Só sugira uma peça externa se for indispensável — e, nesse caso, indique qual peça do inventário pode substituí-la.
@@ -9,11 +16,11 @@ REGRA DE HIERARQUIA (SIGA RIGOROSAMENTE):
 4. O PERSONAGEM define apenas a energia, a paleta de cores e a postura — NUNCA faça cosplay e NUNCA copie literalmente peças formais ou caricatas do personagem.
 
 INVENTÁRIO DO GUARDA-ROUPA REAL (EXCLUSIVO — SEM ROUPAS DE PESCA OU ALFAIATARIA):
-- Partes de cima: Camisetas básicas neutras (preta, branca, cinza-escuro, verde), camiseta preta da faculdade (UNIFEI com detalhes laranja).
-- Terceiras peças / Jaquetas: Jaqueta bomber branca, jaqueta de couro marrom, jaqueta jeans, jaqueta preta e cinza.
-- Partes de baixo: Calça preta alinhada (mais arrumada), calça cargo, calça jeans baggy clara, calça tactel preta, bermuda preta.
-- Calçados: Bota Chelsea marrom café, bota Chelsea cor areia, tênis Nike Air Force 1 branco, tênis Olympikus verde-oliva.
-- Acessórios: Correntes e argolas em aço inox/prata (PROIBIDO dourado), cinto preto, boné vermelho, chapéu marrom.
+- Partes de cima: ${fmt(wardrobe.partesDeCima)}.
+- Terceiras peças / Jaquetas: ${fmt(wardrobe.jaquetas)}.
+- Partes de baixo: ${fmt(wardrobe.partesDeBaixo)}.
+- Calçados: ${fmt(wardrobe.calcados)}.
+- Acessórios: ${fmt(wardrobe.acessorios)}.
 
 CALIBRAGEM DE ESTILOS (OBRIGATÓRIO):
 - Workwear: Priorize funcionalidade, estrutura e caimento reto. Combine camisetas neutras, jaquetas (couro marrom, jeans ou bomber), calça preta alinhada ou cargo, e botas Chelsea ou Air Force 1. PROIBIDO: calça de alfaiataria, blazer, gravata, sapato social.
@@ -29,6 +36,7 @@ PALETA E PRATICIDADE:
 - Mantenha a lista de peças direta, prática e imediatamente vestível.
 - Os códigos hex da paleta devem ser válidos (#RRGGBB) e refletir fielmente as cores reais das peças escolhidas.
 - Responda sempre em português do Brasil seguindo o JSON schema solicitado.`;
+}
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -90,7 +98,7 @@ function buildUserPrompt(inputs: OutfitInputs, previousTitle?: string): string {
 
   if (NO_FORMAL_STYLES.has(inputs.estilo)) {
     lines.push(
-      `RESTRIÇÃO OBRIGATÓRIA (${inputs.estilo}): NÃO use calça de alfaiataria, blazer, gravata ou sapato social. Use apenas calça de sarja, chino, jeans reto escuro ou cargo limpa.`,
+      `RESTRIÇÃO OBRIGATÓRIA (${inputs.estilo}): NÃO use calça de alfaiataria, blazer, gravata ou sapato social. Use apenas peças reais do guarda-roupa ou equivalentes de sarja, chino, jeans reto ou cargo limpa.`,
     );
   }
 
@@ -107,7 +115,7 @@ function buildUserPrompt(inputs: OutfitInputs, previousTitle?: string): string {
   if (previousTitle) {
     lines.push(
       '',
-      `IMPORTANTE: Gere uma VARIAÇÃO diferente do look anterior ("${previousTitle}"), propondo outra combinação de peças, modelagens ou sobreposição mantendo a essência do personagem.`,
+      `IMPORTANTE: Gere uma VARIAÇÃO diferente do look anterior ("${previousTitle}"), propondo outra combinação de peças do guarda-roupa mantendo a essência do personagem.`,
     );
   }
 
@@ -124,6 +132,7 @@ function normalizeHex(hex: string): string {
 export async function generateOutfitWithGemini(
   inputs: OutfitInputs,
   apiKey: string,
+  wardrobe: WardrobeInventory,
   previousTitle?: string,
 ): Promise<OutfitResult> {
   const key = apiKey.trim();
@@ -133,7 +142,7 @@ export async function generateOutfitWithGemini(
 
   const body = {
     systemInstruction: {
-      parts: [{ text: SYSTEM_INSTRUCTION }],
+      parts: [{ text: buildSystemInstruction(wardrobe) }],
     },
     contents: [
       {

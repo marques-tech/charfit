@@ -60,3 +60,55 @@ export interface SavedOutfit {
   inputs: OutfitInputs;
   outfit: OutfitResult;
 }
+
+export type WardrobeCategory =
+  | 'partesDeCima'
+  | 'jaquetas'
+  | 'partesDeBaixo'
+  | 'calcados'
+  | 'acessorios';
+
+export type WardrobeInventory = Record<WardrobeCategory, string[]>;
+
+export const WARDROBE_SECTIONS: Array<{ key: WardrobeCategory; label: string; placeholder: string }> = [
+  { key: 'partesDeCima', label: 'Partes de cima', placeholder: 'Ex.: Camiseta básica bege' },
+  { key: 'jaquetas', label: 'Terceiras peças / Jaquetas', placeholder: 'Ex.: Overshirt cinza' },
+  { key: 'partesDeBaixo', label: 'Partes de baixo', placeholder: 'Ex.: Calça chino areia' },
+  { key: 'calcados', label: 'Calçados', placeholder: 'Ex.: Tênis Vans preto' },
+  { key: 'acessorios', label: 'Acessórios', placeholder: 'Ex.: Relógio prata minimalista' },
+];
+
+export const DEFAULT_WARDROBE: WardrobeInventory = {
+  partesDeCima: [
+    'Camiseta básica preta',
+    'Camiseta básica branca',
+    'Camiseta básica cinza-escuro',
+    'Camiseta básica verde',
+    'Camiseta preta da faculdade (UNIFEI com detalhes laranja)',
+  ],
+  jaquetas: [
+    'Jaqueta bomber branca',
+    'Jaqueta de couro marrom',
+    'Jaqueta jeans',
+    'Jaqueta preta e cinza',
+  ],
+  partesDeBaixo: [
+    'Calça preta alinhada (mais arrumada)',
+    'Calça cargo',
+    'Calça jeans baggy clara',
+    'Calça tactel preta',
+    'Bermuda preta',
+  ],
+  calcados: [
+    'Bota Chelsea marrom café',
+    'Bota Chelsea cor areia',
+    'Tênis Nike Air Force 1 branco',
+    'Tênis Olympikus verde-oliva',
+  ],
+  acessorios: [
+    'Correntes e argolas em aço inox/prata (PROIBIDO dourado)',
+    'Cinto preto',
+    'Boné vermelho',
+    'Chapéu marrom',
+  ],
+};

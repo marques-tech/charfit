@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Clock, KeyRound } from 'lucide-react';
+import { Clock, KeyRound, Shirt } from 'lucide-react';
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { OutfitForm } from './components/OutfitForm';
 import { OutfitResultCard } from './components/OutfitResultCard';
+import { WardrobeDrawer } from './components/WardrobeDrawer';
 import { generateOutfitWithGemini } from './services/geminiOutfit';
-import type { OutfitInputs, SavedOutfit } from './types/outfit';
+import {
+  DEFAULT_WARDROBE,
+  type OutfitInputs,
+  type SavedOutfit,
+  type WardrobeCategory,
+  type WardrobeInventory,
+} from './types/outfit';
 
 const API_KEY_STORAGE = 'charfit_gemini_api_key_v1';
 const HISTORY_STORAGE = 'charfit_history_v1';
+const WARDROBE_STORAGE = 'charfit_wardrobe_v1';
 
 function loadHistory(): SavedOutfit[] {
   try {
@@ -21,6 +29,23 @@ function loadHistory(): SavedOutfit[] {
   }
 }
 
+function loadWardrobe(): WardrobeInventory {
+  try {
+    const raw = localStorage.getItem(WARDROBE_STORAGE);
+    if (!raw) return DEFAULT_WARDROBE;
+    const parsed = JSON.parse(raw) as Partial<WardrobeInventory>;
+    return {
+      partesDeCima: Array.isArray(parsed.partesDeCima) ? parsed.partesDeCima : DEFAULT_WARDROBE.partesDeCima,
+      jaquetas: Array.isArray(parsed.jaquetas) ? parsed.jaquetas : DEFAULT_WARDROBE.jaquetas,
+      partesDeBaixo: Array.isArray(parsed.partesDeBaixo) ? parsed.partesDeBaixo : DEFAULT_WARDROBE.partesDeBaixo,
+      calcados: Array.isArray(parsed.calcados) ? parsed.calcados : DEFAULT_WARDROBE.calcados,
+      acessorios: Array.isArray(parsed.acessorios) ? parsed.acessorios : DEFAULT_WARDROBE.acessorios,
+    };
+  } catch {
+    return DEFAULT_WARDROBE;
+  }
+}
+
 export function App() {
   const envApiKey = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim() ?? '';
 
@@ -28,14 +53,17 @@ export function App() {
     () => localStorage.getItem(API_KEY_STORAGE) ?? '',
   );
   const [history, setHistory] = useState<SavedOutfit[]>(loadHistory);
+  const [wardrobe, setWardrobe] = useState<WardrobeInventory>(loadWardrobe);
   const [activeEntry, setActiveEntry] = useState<SavedOutfit | null>(() => loadHistory()[0] ?? null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isApiModalOpen, setIsApiModalOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isWardrobeOpen, setIsWardrobeOpen] = useState(false);
 
   const effectiveApiKey = storedApiKey.trim() || envApiKey;
+  const wardrobeCount = Object.values(wardrobe).reduce((sum, list) => sum + list.length, 0);
 
   useEffect(() => {
     try {
@@ -45,6 +73,14 @@ export function App() {
     }
   }, [history]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(WARDROBE_STORAGE, JSON.stringify(wardrobe));
+    } catch {
+      // ignore quota errors
+    }
+  }, [wardrobe]);
+
   const handleSaveApiKey = (newKey: string) => {
     setStoredApiKey(newKey);
     if (newKey) {
@@ -53,6 +89,24 @@ export function App() {
       localStorage.removeItem(API_KEY_STORAGE);
     }
     setErrorMessage(null);
+  };
+
+  const handleAddWardrobeItem = (category: WardrobeCategory, item: string) => {
+    setWardrobe((prev) => ({
+      ...prev,
+      [category]: [...prev[category], item],
+    }));
+  };
+
+  const handleRemoveWardrobeItem = (category: WardrobeCategory, index: number) => {
+    setWardrobe((prev) => ({
+      ...prev,
+      [category]: prev[category].filter((_, idx) => idx !== index),
+    }));
+  };
+
+  const handleResetWardrobe = () => {
+    setWardrobe(DEFAULT_WARDROBE);
   };
 
   const runGeneration = async (inputs: OutfitInputs, previousTitle?: string) => {
@@ -66,7 +120,12 @@ export function App() {
     setErrorMessage(null);
 
     try {
-      const outfit = await generateOutfitWithGemini(inputs, effectiveApiKey, previousTitle);
+      const outfit = await generateOutfitWithGemini(
+        inputs,
+        effectiveApiKey,
+        wardrobe,
+        previousTitle,
+      );
       const saved: SavedOutfit = {
         id: `cf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         data: new Date().toISOString(),
@@ -99,24 +158,36 @@ export function App() {
     <div className="min-h-screen bg-stone-50 text-stone-900">
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-stone-50/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3.5 sm:px-6">
           <div className="flex items-baseline gap-2.5">
             <h1 className="font-editorial text-2xl sm:text-3xl tracking-tight text-stone-900">
               CharFit
             </h1>
-            <span className="hidden sm:inline text-xs text-stone-400">
+            <span className="hidden md:inline text-xs text-stone-400">
               Outfits reais inspirados em personagens
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setIsWardrobeOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:border-stone-400 hover:text-stone-950 transition cursor-pointer"
+            >
+              <Shirt className="h-3.5 w-3.5 text-stone-500" />
+              <span className="hidden sm:inline">Guarda-Roupa</span>
+              <span className="font-mono-code rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">
+                {wardrobeCount}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() => setIsHistoryOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:border-stone-400 hover:text-stone-950 transition cursor-pointer"
             >
               <Clock className="h-3.5 w-3.5 text-stone-500" />
-              <span>Histórico</span>
+              <span className="hidden sm:inline">Histórico</span>
               {history.length > 0 && (
                 <span className="font-mono-code rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">
                   {history.length}
@@ -135,7 +206,7 @@ export function App() {
                 }`}
               />
               <KeyRound className="h-3.5 w-3.5 text-stone-500" />
-              <span>API Key</span>
+              <span className="hidden sm:inline">API Key</span>
             </button>
           </div>
         </div>
@@ -186,6 +257,15 @@ export function App() {
           </div>
         </div>
       </main>
+
+      <WardrobeDrawer
+        isOpen={isWardrobeOpen}
+        wardrobe={wardrobe}
+        onAddItem={handleAddWardrobeItem}
+        onRemoveItem={handleRemoveWardrobeItem}
+        onReset={handleResetWardrobe}
+        onClose={() => setIsWardrobeOpen(false)}
+      />
 
       <HistoryDrawer
         isOpen={isHistoryOpen}
