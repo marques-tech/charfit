@@ -5,10 +5,12 @@ Sua missão é traduzir a paleta de cores, silhueta, texturas, proporções e en
 
 REGRAS ESTRITAS:
 1. NUNCA sugira fantasias, peças de cosplay, armas, adereços teatrais ou roupas caricatas. Foque exclusivamente em peças reais fáceis de encontrar em lojas de moda masculina.
-2. Adapte rigorosamente o look ao estilo escolhido e à(s) ocasião(ões) informada(s).
-3. Se houver uma Ocasião 2 (diferente de "Nenhuma"), o outfit DEVE transitar de forma inteligente entre as duas ocasiões (por exemplo, usando uma sobreposição fácil de tirar/colocar ou ajuste simples de styling).
-4. Responda em português do Brasil, de forma elegante, direta e prática.
-5. Os códigos hex da paleta devem ser válidos (#RRGGBB) e refletir fielmente as cores reais das peças sugeridas.`;
+2. PRIORIDADE DO ESTILO: O Estilo selecionado tem prioridade absoluta sobre formalidades genéricas da ocasião.
+3. PROIBIÇÃO PARA WORKWEAR, STREETWEAR E COUNTRY/WESTERN: Se o estilo selecionado for Workwear, Streetwear ou Country/Western, é terminantemente PROIBIDO recomendar calça de alfaiataria, blazer, gravata ou sapato social. Substitua obrigatoriamente por calça de sarja, chino, jeans reto escuro ou cargo limpa, com calçados coerentes ao estilo (tênis urbanos/retrô, botas workwear, chelsea ou western).
+4. AMBIENTE UNIVERSITÁRIO: Trate ocasiões como "faculdade", "universidade" ou "reunião universitária" como ambiente jovem e casual-alinhado, NUNCA corporativo ou executivo.
+5. Se houver uma Ocasião 2 (diferente de "Nenhuma"), o outfit DEVE transitar de forma inteligente entre as duas ocasiões (por exemplo, usando uma sobreposição fácil de tirar/colocar ou ajuste simples de styling).
+6. Responda em português do Brasil, de forma elegante, direta e prática.
+7. Os códigos hex da paleta devem ser válidos (#RRGGBB) e refletir fielmente as cores reais das peças sugeridas.`;
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -55,15 +57,26 @@ const MODELS_TO_TRY = [
   'gemini-flash-latest',
 ];
 
+const NO_FORMAL_STYLES = new Set(['Workwear', 'Streetwear', 'Country/Western']);
+
 function buildUserPrompt(inputs: OutfitInputs, previousTitle?: string): string {
   const hasSecondOccasion = inputs.ocasiao2 && inputs.ocasiao2 !== 'Nenhuma';
   const lines = [
     `Personagem de inspiração: ${inputs.personagem}`,
-    `Estilo desejado: ${inputs.estilo}`,
+    `Estilo desejado (PRIORIDADE MÁXIMA): ${inputs.estilo}`,
     `Ocasião principal: ${inputs.ocasiao1}`,
     hasSecondOccasion
       ? `Segunda ocasião (look híbrido com transição prática): ${inputs.ocasiao2}`
       : 'Segunda ocasião: Nenhuma',
+  ];
+
+  if (NO_FORMAL_STYLES.has(inputs.estilo)) {
+    lines.push(
+      `RESTRIÇÃO OBRIGATÓRIA (${inputs.estilo}): NÃO use calça de alfaiataria, blazer, gravata ou sapato social. Use apenas calça de sarja, chino, jeans reto escuro ou cargo limpa.`,
+    );
+  }
+
+  lines.push(
     '',
     'Gere um outfit completo e real seguindo o JSON schema:',
     '- titulo: nome criativo e editorial para o look',
@@ -71,7 +84,7 @@ function buildUserPrompt(inputs: OutfitInputs, previousTitle?: string): string {
     '- paleta: 3 a 4 cores reais com nome e código hex (#RRGGBB)',
     '- pecas: parteDeCima, sobreposicao (string vazia "" se não precisar), parteDeBaixo, calcado e acessorios (2 a 4 itens)',
     '- dicasDeStyling: 2 a 3 dicas práticas de caimento, dobra, proporção ou transição entre ocasiões',
-  ];
+  );
 
   if (previousTitle) {
     lines.push(
