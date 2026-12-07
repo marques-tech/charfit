@@ -162,12 +162,18 @@ export function App() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5">
             <OutfitForm
-              onGenerate={(inputs) => runGeneration(inputs)}
+              syncedInputs={activeEntry?.inputs ?? null}
+              onGenerate={(inputs) => {
+                runGeneration(inputs);
+                document
+                  .getElementById('charfit-result')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
               isLoading={isLoading}
             />
           </div>
 
-          <div className="lg:col-span-7">
+          <div id="charfit-result" className="lg:col-span-7 scroll-mt-20">
             <OutfitResultCard
               entry={activeEntry}
               isLoading={isLoading}
@@ -188,6 +194,12 @@ export function App() {
         onSelect={(entry) => {
           setActiveEntry(entry);
           setErrorMessage(null);
+          setIsLoading(false);
+          setTimeout(() => {
+            document
+              .getElementById('charfit-result')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 50);
         }}
         onDelete={handleDeleteHistoryItem}
         onClearAll={handleClearHistory}

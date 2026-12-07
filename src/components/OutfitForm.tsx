@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
 import {
   CHARACTER_SUGGESTIONS,
@@ -9,13 +9,15 @@ import {
 } from '../types/outfit';
 
 interface OutfitFormProps {
+  syncedInputs?: OutfitInputs | null;
   onGenerate: (inputs: OutfitInputs) => void;
   isLoading: boolean;
 }
 
 const CUSTOM_VALUE = '__custom__';
+const OCCASION_SET = new Set<string>(OCCASION_SUGGESTIONS);
 
-export function OutfitForm({ onGenerate, isLoading }: OutfitFormProps) {
+export function OutfitForm({ syncedInputs, onGenerate, isLoading }: OutfitFormProps) {
   const [personagem, setPersonagem] = useState('');
   const [estilo, setEstilo] = useState<StyleOption>('Streetwear');
 
@@ -24,6 +26,30 @@ export function OutfitForm({ onGenerate, isLoading }: OutfitFormProps) {
 
   const [ocasiao2Select, setOcasiao2Select] = useState<string>('Nenhuma');
   const [ocasiao2Custom, setOcasiao2Custom] = useState('');
+
+  useEffect(() => {
+    if (!syncedInputs) return;
+    setPersonagem(syncedInputs.personagem);
+    setEstilo(syncedInputs.estilo);
+    if (OCCASION_SET.has(syncedInputs.ocasiao1)) {
+      setOcasiao1Select(syncedInputs.ocasiao1);
+      setOcasiao1Custom('');
+    } else {
+      setOcasiao1Select(CUSTOM_VALUE);
+      setOcasiao1Custom(syncedInputs.ocasiao1);
+    }
+
+    if (!syncedInputs.ocasiao2 || syncedInputs.ocasiao2 === 'Nenhuma') {
+      setOcasiao2Select('Nenhuma');
+      setOcasiao2Custom('');
+    } else if (OCCASION_SET.has(syncedInputs.ocasiao2)) {
+      setOcasiao2Select(syncedInputs.ocasiao2);
+      setOcasiao2Custom('');
+    } else {
+      setOcasiao2Select(CUSTOM_VALUE);
+      setOcasiao2Custom(syncedInputs.ocasiao2);
+    }
+  }, [syncedInputs]);
 
   const resolvedOcasiao1 =
     ocasiao1Select === CUSTOM_VALUE ? ocasiao1Custom.trim() : ocasiao1Select;

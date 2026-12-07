@@ -49,9 +49,9 @@ const RESPONSE_SCHEMA = {
 };
 
 const MODELS_TO_TRY = [
-  'gemini-2.5-flash',
   'gemini-3.8-flash',
   'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
   'gemini-flash-latest',
 ];
 
@@ -124,11 +124,29 @@ export async function generateOutfitWithGemini(
       key,
     )}`;
 
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25_000);
+
+    let resp: Response;
+    try {
+      resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } catch (err) {
+      clearTimeout(timeoutId);
+      lastError =
+        err instanceof DOMException && err.name === 'AbortError'
+          ? new Error(`Tempo esgotado ao aguardar ${model}. Tente novamente.`)
+          : err instanceof Error
+            ? err
+            : new Error('Erro de rede ao conectar à API do Gemini.');
+      continue;
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (!resp.ok) {
       let detail = `HTTP ${resp.status}`;
@@ -139,8 +157,7 @@ export async function generateOutfitWithGemini(
         // ignore parse errors
       }
       lastError = new Error(detail);
-      // Fallback to newer active model if deprecated/404/overloaded
-      if (resp.status === 404 || resp.status === 503 || resp.status === 429) {
+      if (resp.status === 404 || resp.status === 503 || resp.status === 429 || resp.status === 400) {
         continue;
       }
       throw lastError;
