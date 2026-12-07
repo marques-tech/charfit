@@ -6,6 +6,7 @@ import {
   STYLE_OPTIONS,
   type OutfitInputs,
   type StyleOption,
+  type ThirdPieceMode,
 } from '../types/outfit';
 
 interface OutfitFormProps {
@@ -17,9 +18,16 @@ interface OutfitFormProps {
 const CUSTOM_VALUE = '__custom__';
 const OCCASION_SET = new Set<string>(OCCASION_SUGGESTIONS);
 
+const THIRD_PIECE_OPTIONS: Array<{ value: ThirdPieceMode; label: string }> = [
+  { value: 'opcional', label: 'Opcional' },
+  { value: 'sem', label: 'Sem jaqueta' },
+  { value: 'com', label: 'Com jaqueta' },
+];
+
 export function OutfitForm({ syncedInputs, onGenerate, isLoading }: OutfitFormProps) {
   const [personagem, setPersonagem] = useState('');
   const [estilo, setEstilo] = useState<StyleOption>('Streetwear');
+  const [terceiraPeca, setTerceiraPeca] = useState<ThirdPieceMode>('opcional');
 
   const [ocasiao1Select, setOcasiao1Select] = useState<string>('Dia a dia');
   const [ocasiao1Custom, setOcasiao1Custom] = useState('');
@@ -31,6 +39,7 @@ export function OutfitForm({ syncedInputs, onGenerate, isLoading }: OutfitFormPr
     if (!syncedInputs) return;
     setPersonagem(syncedInputs.personagem);
     setEstilo(syncedInputs.estilo);
+    setTerceiraPeca(syncedInputs.terceiraPeca ?? 'opcional');
     if (OCCASION_SET.has(syncedInputs.ocasiao1)) {
       setOcasiao1Select(syncedInputs.ocasiao1);
       setOcasiao1Custom('');
@@ -66,6 +75,7 @@ export function OutfitForm({ syncedInputs, onGenerate, isLoading }: OutfitFormPr
       estilo,
       ocasiao1: resolvedOcasiao1,
       ocasiao2: resolvedOcasiao2,
+      terceiraPeca,
     });
   };
 
@@ -206,6 +216,38 @@ export function OutfitForm({ syncedInputs, onGenerate, isLoading }: OutfitFormPr
               className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"
             />
           )}
+        </div>
+      </div>
+
+      {/* 4. Terceira peça / Jaqueta */}
+      <div className="space-y-2">
+        <span className="block text-xs font-medium uppercase tracking-wider text-stone-500">
+          Terceira peça / Jaqueta
+        </span>
+        <div
+          className="grid grid-cols-3 gap-1.5 rounded-xl border border-stone-200 bg-stone-50/70 p-1"
+          role="radiogroup"
+          aria-label="Preferência de terceira peça"
+        >
+          {THIRD_PIECE_OPTIONS.map((opt) => {
+            const active = terceiraPeca === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setTerceiraPeca(opt.value)}
+                className={`rounded-lg py-1.5 text-xs font-medium transition cursor-pointer ${
+                  active
+                    ? 'bg-stone-900 text-stone-50'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

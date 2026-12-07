@@ -102,13 +102,28 @@ function buildUserPrompt(inputs: OutfitInputs, previousTitle?: string): string {
     );
   }
 
+  const thirdPieceMode = inputs.terceiraPeca ?? 'opcional';
+  if (thirdPieceMode === 'sem') {
+    lines.push(
+      'TERCEIRA PEÇA / JAQUETA: PROIBIDA (dia quente / look leve). Retorne "sobreposicao": "" (string vazia) e monte um look completo e estiloso apenas com parte de cima, parte de baixo, calçado e acessórios.',
+    );
+  } else if (thirdPieceMode === 'com') {
+    lines.push(
+      'TERCEIRA PEÇA / JAQUETA: OBRIGATÓRIA. Inclua uma jaqueta/terceira peça do guarda-roupa em "sobreposicao".',
+    );
+  } else {
+    lines.push(
+      'TERCEIRA PEÇA / JAQUETA: OPCIONAL. Só inclua uma jaqueta em "sobreposicao" se realmente melhorar o look ou ajudar na transição; caso contrário, deixe "sobreposicao": "" (string vazia) para um look mais leve e prático no clima do Brasil.',
+    );
+  }
+
   lines.push(
     '',
     'Gere um outfit completo e real seguindo o JSON schema:',
     '- titulo: nome criativo e editorial para o look',
     '- conceito: explicação curta (2 linhas) de como a essência, silhueta e paleta do personagem foram traduzidas',
     '- paleta: 3 a 4 cores reais com nome e código hex (#RRGGBB)',
-    '- pecas: parteDeCima, sobreposicao (string vazia "" se não precisar), parteDeBaixo, calcado e acessorios (2 a 4 itens)',
+    '- pecas: parteDeCima, sobreposicao (string vazia "" se não precisar ou se for sem jaqueta), parteDeBaixo, calcado e acessorios (2 a 4 itens)',
     '- dicasDeStyling: 2 a 3 dicas práticas de caimento, dobra, proporção ou transição entre ocasiões',
   );
 
@@ -217,6 +232,12 @@ export async function generateOutfitWithGemini(
 
     const parsed = JSON.parse(cleaned) as OutfitResult;
 
+    const rawLayer = (parsed.pecas?.sobreposicao || '').trim();
+    const cleanedLayer =
+      inputs.terceiraPeca === 'sem' || /^(nenhuma|não precisa|nao precisa|n\/a|-)$/i.test(rawLayer)
+        ? ''
+        : rawLayer;
+
     return {
       titulo: parsed.titulo || 'Look Editorial',
       conceito: parsed.conceito || '',
@@ -226,7 +247,7 @@ export async function generateOutfitWithGemini(
       })),
       pecas: {
         parteDeCima: parsed.pecas?.parteDeCima || '',
-        sobreposicao: parsed.pecas?.sobreposicao || '',
+        sobreposicao: cleanedLayer,
         parteDeBaixo: parsed.pecas?.parteDeBaixo || '',
         calcado: parsed.pecas?.calcado || '',
         acessorios: Array.isArray(parsed.pecas?.acessorios) ? parsed.pecas.acessorios : [],

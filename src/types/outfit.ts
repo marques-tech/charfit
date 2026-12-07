@@ -26,11 +26,14 @@ export const CHARACTER_SUGGESTIONS = [
   'Enjin - Gachiakuta',
 ] as const;
 
+export type ThirdPieceMode = 'opcional' | 'sem' | 'com';
+
 export interface OutfitInputs {
   personagem: string;
   estilo: StyleOption;
   ocasiao1: string;
   ocasiao2: string; // "Nenhuma" when not selected
+  terceiraPeca?: ThirdPieceMode;
 }
 
 export interface ColorSwatch {
