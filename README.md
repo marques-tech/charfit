@@ -1,2 +1,23 @@
-# charfit
-CharFit — MVP mobile-first em React + Vite + Tailwind CSS que gera outfits reais inspirados em personagens fictícios usando a API do Google Gemini.
+# CharFit — Outfits Reais Inspirados em Personagens
+
+MVP responsivo (mobile-first) em **React + Vite + TypeScript + Tailwind CSS** que traduz a paleta, silhueta, texturas e energia de personagens fictícios em **outfits 100% reais e usáveis** usando a API do **Google Gemini** com saída JSON estruturada.
+
+**Live Demo:** https://marques-tech.github.io/charfit/
+
+## Funcionalidades
+- **Estética estritamente neutra (off-white/stone/grafite):** apenas os swatches (`hex`) do outfit gerado se destacam.
+- **Formulário completo:** personagem + obra, 8 estilos selecionáveis, Ocasião 1 obrigatória (com opção personalizada) e Ocasião 2 opcional para looks híbridos.
+- **Gemini JSON Estruturado:** gera título editorial, conceito, paleta (`nome` + `hex`), peças detalhadas (`parteDeCima`, `sobreposicao`, `parteDeBaixo`, `calcado`, `acessorios`) e dicas práticas de styling.
+- **Ações rápidas:** **Gerar Variação** (nova alternativa para os mesmos inputs) e **Copiar Look** (resumo formatado).
+- **Histórico local (`localStorage`):** drawer lateral com carregamento instantâneo sem gastar requisição na API, exclusão individual e limpeza total com confirmação.
+
+## Como rodar localmente
+
+```bash
+git clone https://github.com/marques-tech/charfit.git
+cd charfit
+npm install
+npm run dev
+```
+
+*(Opcional: defina `VITE_GEMINI_API_KEY` em um `.env.local` ou insira diretamente pelo botão **API Key** no cabeçalho).*
